@@ -1,0 +1,177 @@
+import streamlit as st
+import pandas as pd
+import matplotlib.pyplot as plt
+import numpy as np
+
+# Sidebar Menu (SAFE VERSION)
+
+pages = {
+    " Home": "home",
+    " Student Form + Charts": "form",
+    " Upload Marks": "upload",
+    " Analysis Dashboard": "analysis"
+}
+choice = st.sidebar.selectbox("Select Page", list(pages.keys()))
+page = pages[choice]
+
+# HOME PAGE
+
+if page == "home":
+    st.title(" Student Performance Dashboard")
+    st.write("Made By Ashutosh Bhardwaj.")
+    
+    st.info("Use the left sidebar to navigate through the system.")
+
+    st.markdown("""
+        ###  Features Included:
+        - Student Registration  
+        - Student Personal Mark Charts  
+        - CSV Upload System  
+        - Automatic Marks Analysis  
+        - Charts (Line, Bar, Pie, Radar)  
+        - Download Processed Data  
+    """)
+
+# STUDENT REGISTRATION + PERSONAL CHARTS
+
+elif page == "form":
+    st.header(" Student Registration Form +  Personal Marks Charts")
+
+    name = st.text_input("Enter Student Name")
+    age = st.number_input("Enter Age", min_value=5, max_value=30)
+    course = st.selectbox("Select Course", ["B.Tech", "BCA", "MCA", "M.Tech"])
+    semester = st.selectbox("Select Semester", [1,2,3,4,5,6,7,8])
+    email = st.text_input("Enter Email")
+    phone = st.text_input("Enter Phone Number")
+
+    st.markdown("---")
+    st.subheader(" Enter Your Subject Marks")
+
+    python = st.slider("Python", 0, 100, 70)
+    cpp = st.slider("C++", 0, 100, 70)
+    java = st.slider("Java", 0, 100, 70)
+    maths = st.slider("Maths", 0, 100, 70)
+    ds = st.slider("Data Structures", 0, 100, 70)
+
+    agree = st.checkbox("I confirm the above information and marks are correct.")
+
+    if st.button("Submit"):
+        if agree:
+            st.success(f"Student **{name}** registered successfully!")
+
+            student_data = {
+                "Python": python,
+                "C++": cpp,
+                "Java": java,
+                "Maths": maths,
+                "Data Structures": ds
+            }
+            st.json({
+                "Name": name,
+                "Age": age,
+                "Course": course,
+                "Semester": semester,
+                "Email": email,
+                "Phone": phone,
+                "Marks": student_data
+            })
+
+            st.markdown("---")
+            st.subheader(" Student Marks Charts")
+
+            # Convert marks to DataFrame
+            marks_df = pd.DataFrame.from_dict(student_data, orient='index', columns=['Marks'])
+
+        
+            st.write("###  Bar Chart")
+            st.bar_chart(marks_df)
+
+           
+            st.write("###  Line Chart")
+            st.line_chart(marks_df)
+
+           
+            st.write("###  Radar Chart")
+
+            subjects = list(student_data.keys())
+            marks = list(student_data.values())
+
+            angles = np.linspace(0, 2 * np.pi, len(subjects), endpoint=False)
+            marks = np.concatenate((marks, [marks[0]]))
+            angles = np.concatenate((angles, [angles[0]]))
+
+            fig = plt.figure(figsize=(5, 5))
+            ax = fig.add_subplot(111, polar=True)
+            ax.plot(angles, marks, "o-", linewidth=2)
+            ax.fill(angles, marks, alpha=0.25)
+            ax.set_thetagrids(angles[:-1] * 180/np.pi, subjects)
+
+            st.pyplot(fig)
+            plt.close()
+
+        else:
+            st.warning("Please confirm before submitting.")
+
+# UPLOAD MARKS PAGE
+
+elif page == "upload":
+    st.header(" Upload Student Marks CSV")
+
+    st.write("Upload a CSV file containing student marks. Example format:")
+    st.code("""
+name,python,c++,java
+Ashu,85,95,90
+Arpit,60,75,80
+Ankish,95,90,88
+""")
+
+    file = st.file_uploader("Upload CSV File", type=["csv"])
+
+    if file:
+        df = pd.read_csv(file)
+        st.success("File uploaded successfully!")
+        st.dataframe(df)
+
+        st.download_button(
+            label="⬇ Download Uploaded Data",
+            data=df.to_csv(index=False),
+            file_name="uploaded_student_marks.csv"
+        )
+
+# ANALYSIS DASHBOARD
+
+elif page == "analysis":
+    st.header(" Student Performance Analysis Dashboard")
+
+    file = st.file_uploader("Upload CSV for Analysis", type=["csv"])
+
+    if file:
+        df = pd.read_csv(file)
+        st.dataframe(df)
+
+        st.subheader(" Summary Statistics")
+        st.write(df.describe())
+
+        st.subheader(" Average Marks per Subject")
+        avg_marks = df.mean(numeric_only=True)
+        st.bar_chart(avg_marks)
+
+        st.subheader(" Marks Trend by Student")
+        if "name" in df.columns:
+            st.line_chart(df.set_index("name"))
+        else:
+            st.warning("CSV must contain a 'name' column for trend analysis.")
+
+        st.subheader("Subject Contribution to Total Marks")
+        total = df.sum(numeric_only=True)
+
+        fig, ax = plt.subplots()
+        ax.pie(total, labels=total.index, autopct="%1.1f%%")
+        st.pyplot(fig)
+        plt.close()
+
+        st.download_button(
+            label="⬇ Download Summary Statistics",
+            data=df.describe().to_csv(),
+            file_name="summary_statistics.csv"
+        )
